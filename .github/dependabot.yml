@@ -1,0 +1,44 @@
+# Dependabot: one grouped PR a week per ecosystem (minor and patch together), majors on their own.
+# New releases wait 7 days first (cooldown), so a hijacked release is usually pulled before it reaches
+# us; security fixes do not wait. gh-steward (~/code/gh-steward) merges the green minor/patch PRs and
+# hands majors to an agent.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Copenhagen
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: [/image/builder]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Copenhagen
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: uv
+    directory: /agentd
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Copenhagen
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

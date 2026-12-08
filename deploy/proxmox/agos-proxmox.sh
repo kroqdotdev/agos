@@ -606,7 +606,7 @@ check_kvm() {
 check_bridge() {
 	ip -o link show dev "$BRIDGE" >/dev/null 2>&1 ||
 		die "$EX_PREFLIGHT" "bridge '$BRIDGE' not found (list bridges: ip -br link show type bridge)"
-	if ! ip -d -o link show dev "$BRIDGE" 2>/dev/null | grep -qwE 'bridge|openvswitch'; then
+	if ! grep -qwE 'bridge|openvswitch' < <(ip -d -o link show dev "$BRIDGE" 2>/dev/null); then
 		warn "'$BRIDGE' does not look like a Linux or OVS bridge"
 	fi
 }
@@ -1265,7 +1265,7 @@ vm_status() {
 }
 
 vm_has_golden() {
-	qm listsnapshot "$1" 2>/dev/null | grep -qE '(^|[[:space:]])golden([[:space:]]|$)'
+	grep -qE '(^|[[:space:]])golden([[:space:]]|$)' < <(qm listsnapshot "$1" 2>/dev/null)
 }
 
 guest_exec_out() {
@@ -2246,7 +2246,7 @@ wiz_defaults() {
 	WIZ_ST_BEST=${STORAGE_OPT:-${ST_NAME[best]}}
 	mapfile -t WIZ_BRIDGES < <(ip -o link show type bridge 2>/dev/null |
 		awk -F': ' '{ sub(/@.*/, "", $2); if ($2 !~ /^fwbr/) print $2 }' | sort -u)
-	if ((${#WIZ_BRIDGES[@]})) && ! printf '%s\n' "${WIZ_BRIDGES[@]}" | grep -qx -- "$BRIDGE"; then
+	if ((${#WIZ_BRIDGES[@]})) && ! grep -qx -- "$BRIDGE" < <(printf '%s\n' "${WIZ_BRIDGES[@]}"); then
 		BRIDGE=${WIZ_BRIDGES[0]}
 	fi
 }

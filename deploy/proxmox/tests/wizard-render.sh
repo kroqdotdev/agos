@@ -36,7 +36,7 @@ capture() {
 wait_for() {
 	local tries=150
 	while ((tries-- > 0)); do
-		if tmux capture-pane -p -t wiz | grep -qF -- "$1"; then return 0; fi
+		if grep -qF -- "$1" < <(tmux capture-pane -p -t wiz); then return 0; fi
 		sleep 0.1
 	done
 	printf 'render: timed out waiting for "%s"; screen:\n' "$1" >&2

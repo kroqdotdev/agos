@@ -155,10 +155,9 @@ def main(argv: list[str] | None = None) -> int:
             elif args.token_cmd == "list":
                 for e in store.entries():
                     print(f"{e.name}\t{','.join(e.scopes)}\t{e.created}")
-            elif args.token_cmd == "revoke":
-                if not store.revoke(args.name):
-                    print(f"agentd: no token named {args.name!r}", file=sys.stderr)
-                    return 1
+            elif args.token_cmd == "revoke" and not store.revoke(args.name):
+                print(f"agentd: no token named {args.name!r}", file=sys.stderr)
+                return 1
         except ValueError as exc:
             print(f"agentd: {exc}", file=sys.stderr)
             return 1

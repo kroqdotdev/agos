@@ -326,9 +326,9 @@ t_create() {
 	# what the guest would have received
 	local iso="$FAKE_STATE/artifacts/100-seed.iso" ud
 	expect_file "$iso"
-	isoinfo -d -i "$iso" | grep -q '^Volume id: CIDATA$' || fail "seed volume label is not CIDATA"
-	seed_file 100 meta-data | grep -Eq '^instance-id: agos-100-[0-9TZ]+$' || fail "meta-data lacks an explicit instance-id"
-	seed_file 100 meta-data | grep -q "^local-hostname: 'agos'$" || fail "meta-data lacks local-hostname"
+	grep -q '^Volume id: CIDATA$' < <(isoinfo -d -i "$iso") || fail "seed volume label is not CIDATA"
+	grep -Eq '^instance-id: agos-100-[0-9TZ]+$' < <(seed_file 100 meta-data) || fail "meta-data lacks an explicit instance-id"
+	grep -q "^local-hostname: 'agos'$" < <(seed_file 100 meta-data) || fail "meta-data lacks local-hostname"
 	ud=$(seed_file 100 user-data)
 	[[ $ud == '#cloud-config'* ]] || fail "user-data is not #cloud-config"
 	grep -q 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKey' <<<"$ud" || fail "SSH key missing from user-data"
@@ -412,7 +412,7 @@ t_create_with_config_and_network() {
 	expect_rc 0
 	expect_json access lan
 	expect_json urls viewer 'https://192.168.1.57:8444/'
-	seed_file 100 network-config | grep -q '192.168.1.50/24' || fail "network-config missing from the seed"
+	grep -q '192.168.1.50/24' < <(seed_file 100 network-config) || fail "network-config missing from the seed"
 	seed_file 100 user-data >"$T/user-data"
 	python3 - "$T/user-data" "$HERE/fixtures/config-lan.toml" <<'EOF' || fail "config.toml in the seed is wrong"
 import base64, sys, yaml
@@ -853,7 +853,7 @@ t_truncated_download_runs_nothing() {
 t_make_seed() {
 	setup make_seed
 	local d="$T/seed-src" tool
-	cp -r "$REPO/deploy/cloud-init" "$d"
+	cp -R "$REPO/deploy/cloud-init" "$d"
 	(cd "$T" && bash "$d/make-seed.sh" -o seed.iso) >"$T/out" 2>"$T/err"
 	RC=$?
 	expect_rc 1
@@ -865,15 +865,15 @@ t_make_seed() {
 		RC=$?
 		expect_rc 0
 		expect_out "wrote seed.iso \(label CIDATA, $tool\): user-data meta-data network-config"
-		isoinfo -d -i "$T/seed.iso" | grep -q '^Volume id: CIDATA$' || fail "$tool: label is not CIDATA"
-		isoinfo -i "$T/seed.iso" -J -x /meta-data | grep -q '^instance-id: ' || fail "$tool: meta-data missing"
-		isoinfo -i "$T/seed.iso" -J -x /network-config | grep -q 'dhcp4: true' || fail "$tool: network-config missing"
+		grep -q '^Volume id: CIDATA$' < <(isoinfo -d -i "$T/seed.iso") || fail "$tool: label is not CIDATA"
+		grep -q '^instance-id: ' < <(isoinfo -i "$T/seed.iso" -J -x /meta-data) || fail "$tool: meta-data missing"
+		grep -q 'dhcp4: true' < <(isoinfo -i "$T/seed.iso" -J -x /network-config) || fail "$tool: network-config missing"
 		[[ $(stat -c %a "$T/seed.iso") == 600 ]] || fail "$tool: seed.iso is not mode 600"
 	done
 	(cd "$T" && bash "$d/make-seed.sh" -o seed2.iso --no-network-config --network-config /nonexistent) >"$T/out" 2>"$T/err"
 	RC=$?
 	expect_rc 0
-	if isoinfo -i "$T/seed2.iso" -J -f | grep -q network-config; then fail "--no-network-config still added it"; fi
+	if grep -q network-config < <(isoinfo -i "$T/seed2.iso" -J -f); then fail "--no-network-config still added it"; fi
 	# the shipped examples pass cloud-init's own schema checks
 	cloud-init schema -c "$REPO/deploy/cloud-init/user-data" >"$T/schema.log" 2>&1 ||
 		fail "cloud-init rejects deploy/cloud-init/user-data: $(tail -n3 "$T/schema.log")"
@@ -986,7 +986,7 @@ screen() { cat "$FAKE_WT_SCREENS"/"$1"-*.txt 2>/dev/null; }
 expect_screen() {
 	local pat
 	pat=$(printf '%s' "$2" | tr -s ' ')
-	screen "$1" | tr -s ' \n' '  ' | grep -Eq -- "$pat" || fail "dialog $1 lacks /$2/"
+	grep -Eq -- "$pat" < <(screen "$1" | tr -s ' \n' '  ') || fail "dialog $1 lacks /$2/"
 }
 
 # seed_written VMID PATH: the decoded content of that write_files entry.
@@ -1017,7 +1017,7 @@ wiz_no_leaks() {
 		if grep -q SENTINEL "$f"; then fail "a secret leaked into $f"; fi
 	done
 	[[ -z $(ls -A "$T/run") ]] || fail "temp files left behind: $(ls -A "$T/run")"
-	if find "$FAKE_ROOT" -name 'agos-seed-*' 2>/dev/null | grep -q .; then fail "seed ISO left on storage"; fi
+	if grep -q . < <(find "$FAKE_ROOT" -name 'agos-seed-*' 2>/dev/null); then fail "seed ISO left on storage"; fi
 }
 
 t_wizard_default_tailscale() {
@@ -1071,8 +1071,8 @@ t_wizard_auth_key() {
 	wizard
 	expect_rc 0
 	expect_screen 05 'must start with tskey-'
-	seed_written 100 /etc/agos/config.toml | grep -q '^tags = \[\]$' || fail "auth keys must get tags = []"
-	seed_written 100 /etc/agos/secrets.env | grep -qx 'TS_AUTHKEY=tskey-auth-SENTINELwau1-x' || fail "TS_AUTHKEY not in the seed"
+	grep -q '^tags = \[\]$' < <(seed_written 100 /etc/agos/config.toml) || fail "auth keys must get tags = []"
+	grep -qx 'TS_AUTHKEY=tskey-auth-SENTINELwau1-x' < <(seed_written 100 /etc/agos/secrets.env) || fail "TS_AUTHKEY not in the seed"
 	expect_screen 12 'Tailscale \(auth key, tags: none\)'
 	wiz_no_leaks
 	finish
@@ -1090,7 +1090,7 @@ t_wizard_lan() {
 	grep -q '^enabled = "false"$' "$T/cfg" || fail "Tailscale should be off in LAN mode"
 	python3 -c 'import sys, tomllib; c = tomllib.load(open(sys.argv[1], "rb")); assert c["agents"] == {"claude_code": True, "t3code": False}, c' \
 		"$T/cfg" || fail "unticking T3 Code must write t3code = false"
-	seed_written 100 /etc/agos/secrets.env | grep -qx 'VIEWER_PASSWORD=SENTINELlanpw-123' || fail "VIEWER_PASSWORD not in the seed"
+	grep -qx 'VIEWER_PASSWORD=SENTINELlanpw-123' < <(seed_written 100 /etc/agos/secrets.env) || fail "VIEWER_PASSWORD not in the seed"
 	expect_screen 12 'LAN: https://<vm-ip>:8444, user agos, password set'
 	expect_screen 12 'agents     Claude Code \(T3 Code off\)'
 	expect_screen 14 'Desktop https://192\.168\.1\.57:8444/ \(self-signed certificate\)'
@@ -1121,7 +1121,7 @@ t_wizard_advanced() {
 	expect_screen 03 'default: 100'
 	expect_screen 09 'items: local-lvm lvmthin, [0-9]+ GiB free big zfspool, [0-9]+ GiB free'
 	expect_screen 10 'items: vmbr0 Linux bridge vmbr1 Linux bridge'
-	if screen 10 | grep -q fwbr; then fail "firewall bridges must not be offered"; fi
+	if grep -q fwbr < <(screen 10); then fail "firewall bridges must not be offered"; fi
 	expect_screen 17 'datacenter firewall is DISABLED'
 	expect_screen 21 'Continue without an SSH key'
 	expect_screen 25 "VM         150 'box1' \(tag agos, not started at boot\)"
@@ -1151,7 +1151,7 @@ t_wizard_advanced_tailscale_tags() {
 	expect_screen 15 'default: tag:agos'
 	expect_screen 16 'Tags look like tag:agos'
 	expect_screen 18 'OAuth client secret can only create tagged devices'
-	seed_written 100 /etc/agos/config.toml | grep -q '^tags = \["tag:agos", "tag:lab"\]$' || fail "edited tags not in config.toml"
+	grep -q '^tags = \["tag:agos", "tag:lab"\]$' < <(seed_written 100 /etc/agos/config.toml) || fail "edited tags not in config.toml"
 	seed_written 100 /etc/agos/secrets.env >"$T/sec"
 	grep -qx 'CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-SENTINELoat1' "$T/sec" || fail "an sk-ant-oat token must be CLAUDE_CODE_OAUTH_TOKEN"
 	grep -qx 'OPENAI_API_KEY=sk-proj-SENTINELoai1' "$T/sec" || fail "OPENAI_API_KEY not in the seed"
@@ -1176,7 +1176,7 @@ t_wizard_existing_secrets() {
 	seed_written 100 /etc/agos/secrets.env >"$T/sec"
 	grep -qx 'TS_AUTHKEY=tskey-auth-SENTINELexist1' "$T/sec" || fail "existing TS_AUTHKEY not in the seed"
 	grep -qx 'ANTHROPIC_API_KEY=sk-ant-api03-SENTINELexist2' "$T/sec" || fail "existing ANTHROPIC_API_KEY not in the seed"
-	seed_written 100 /etc/agos/config.toml | grep -q '^tags = \[\]$' || fail "an existing auth key must get tags = []"
+	grep -q '^tags = \[\]$' < <(seed_written 100 /etc/agos/config.toml) || fail "an existing auth key must get tags = []"
 	cmp -s /root/agos.secrets "$T/secrets.before" || fail "/root/agos.secrets was modified"
 	wiz_no_leaks
 	finish
@@ -1192,7 +1192,7 @@ t_wizard_existing_secrets_unsafe() {
 	expect_rc 0
 	expect_screen 03 'cannot use it'
 	expect_screen 03 'chmod 600 /root/agos.secrets'
-	if seed_written 100 /etc/agos/secrets.env | grep -q TS_AUTHKEY; then fail "a world-readable secrets file was used"; fi
+	if grep -q TS_AUTHKEY < <(seed_written 100 /etc/agos/secrets.env); then fail "a world-readable secrets file was used"; fi
 	wiz_no_leaks
 	finish
 }

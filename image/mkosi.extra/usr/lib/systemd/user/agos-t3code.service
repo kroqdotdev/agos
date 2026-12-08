@@ -29,13 +29,13 @@ RestartSteps=5
 RestartMaxDelaySec=60
 # prevents a 90 s "stop job is running" wait on reboot
 TimeoutStopSec=15
-# T3 Code 0.0.45 (Electron 44) dies with SIGTRAP while quitting on SIGTERM;
-# a stop is not a failure (crashes while running still restart it)
-SuccessExitStatus=TRAP
-# systemd never counts a core-dumped exit as clean, whatever
-# SuccessExitStatus says, and with the default unlimited core size that
-# SIGTRAP writes a core into ~agent; without one the stop ends "inactive", not
-# "failed"
+# T3 Code 0.0.45 (Electron 44) quits on SIGTERM by dying with SIGTRAP or,
+# on arm64, by exiting 130; a stop is not a failure, so `agos apply` with
+# t3code = false leaves the unit "inactive", not "failed" (crashes while
+# running still restart it: Restart=always)
+SuccessExitStatus=TRAP 130
+# a core-dumped exit never counts as clean, whatever SuccessExitStatus says;
+# also keeps Electron-sized core files out of ~agent
 LimitCORE=0
 
 [Install]

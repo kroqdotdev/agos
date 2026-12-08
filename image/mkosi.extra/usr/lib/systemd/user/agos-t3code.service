@@ -32,6 +32,11 @@ TimeoutStopSec=15
 # T3 Code 0.0.45 (Electron 44) dies with SIGTRAP while quitting on SIGTERM;
 # a stop is not a failure (crashes while running still restart it)
 SuccessExitStatus=TRAP
+# systemd never counts a core-dumped exit as clean, whatever
+# SuccessExitStatus says, and with the default unlimited core size that
+# SIGTRAP writes a core into ~agent; without one the stop ends "inactive", not
+# "failed"
+LimitCORE=0
 
 [Install]
 # started with the session and again after it restarts (it stops with it)

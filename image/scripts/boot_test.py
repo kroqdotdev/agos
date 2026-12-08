@@ -639,6 +639,8 @@ def main() -> int:
                " && sudo agos apply >/dev/null 2>&1", check=False, timeout=180)
         time.sleep(10)
         off = t3_state() + [str(len(t3_windows(windows(vm))))]
+        stop = vm.ssh("systemctl --user show -p Result -p ExecMainCode -p ExecMainStatus agos-t3code",
+                      check=False).stdout.split()
         vm.ssh(f"sudo mv {conf}.boot-test {conf} && sudo agos apply >/dev/null 2>&1", check=False, timeout=180)
         wait_windows(vm, "t3code", app_timeout * 2)
         time.sleep(5)
@@ -647,7 +649,7 @@ def main() -> int:
         check(results, "t3code_config_toggle",
               off == ["inactive", "disabled", "1", "0"] and on == ["active", "enabled", "2", "1"]
               and not agent_workspace(windows(vm)),
-              {"t3code=false": off, "t3code=true": on})
+              {"t3code=false": off, "t3code=true": on, "stop": stop})
 
         time.sleep(20)
         results["idle_memory"] = vm.ssh("free -m; echo; ps -eo rss,comm --sort=-rss | head -12", check=False).stdout

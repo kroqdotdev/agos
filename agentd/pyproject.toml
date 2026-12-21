@@ -14,7 +14,7 @@ dependencies = [
     "pillow>=13,<14",
     "python-xlib>=0.33,<1",
     "starlette>=1.10.0,<2",
-    "uvicorn>=0.55.0,<1",
+    "uvicorn>=0.56.0,<1",
 ]
 
 [project.scripts]

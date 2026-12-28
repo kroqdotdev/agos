@@ -7,7 +7,7 @@
 # Use:    see image/Makefile (mkosi needs --privileged for its mount namespaces)
 
 # debian:trixie-slim as of 2026-09-18 (Debian 13.7)
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 ARG MKOSI_REPO=https://github.com/systemd/mkosi.git
 ARG MKOSI_TAG=v27.1

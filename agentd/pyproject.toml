@@ -9,12 +9,12 @@ description = "agos computer-use control daemon: screenshots, input, REST/MCP tr
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "mcp>=2.3,<3",
+    "mcp>=2.4.0,<3",
     "mss>=10,<11",
     "pillow>=13,<14",
     "python-xlib>=0.33,<1",
-    "starlette>=1.10.0,<2",
-    "uvicorn>=0.56.0,<1",
+    "starlette>=1.11.2,<2",
+    "uvicorn>=0.58.0,<1",
 ]
 
 [project.scripts]
